@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Döviz Çevirici</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg,#10172e,#243b68);
+  color: white;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.app {
+  width: 90%;
+  max-width: 400px;
+  background: #1d2945;
+  padding: 25px;
+  border-radius: 22px;
+  box-shadow: 0 10px 35px #0008;
+}
+h1 {
+  text-align: center;
+  font-size: 27px;
+}
+p {
+  color: #b9c8e6;
+}
+input, select, button {
+  width: 100%;
+  padding: 14px;
+  margin: 9px 0;
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+}
+input, select {
+  background: #344565;
+  color: white;
+}
+button {
+  background: #24c78b;
+  color: #071d17;
+  font-weight: bold;
+  cursor: pointer;
+}
+.result {
+  background: #101a30;
+  padding: 20px;
+  border-radius: 15px;
+  text-align: center;
+  margin-top: 15px;
+}
+#sonuc {
+  font-size: 28px;
+  color: #36e6a4;
+  font-weight: bold;
+}
+.small {
+  font-size: 12px;
+  text-align: center;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<h1>💱 Döviz Çevirici</h1>
+<p>Güncel döviz kurlarıyla hesapla</p>
+
+<input type="number" id="miktar"
+placeholder="Miktar gir" value="1" min="0">
+
+<select id="kaynak">
+<option value="USD">💵 Amerikan Doları (USD)</option>
+<option value="EUR">🇪🇺 Euro (EUR)</option>
+<option value="TRY">🇹🇷 Türk Lirası (TRY)</option>
+</select>
+
+<button onclick="degistir()">⇅ Para Birimlerini Değiştir</button>
+
+<select id="hedef">
+<option value="TRY">🇹🇷 Türk Lirası (TRY)</option>
+<option value="USD">💵 Amerikan Doları (USD)</option>
+<option value="EUR">🇪🇺 Euro (EUR)</option>
+</select>
+
+<button onclick="hesapla()">HESAPLA</button>
+
+<div class="result">
+<p>Çeviri Sonucu</p>
+<div id="sonuc">Yükleniyor...</div>
+<p id="kur">Kurlar yükleniyor...</p>
+</div>
+
+<p class="small" id="durum">Güncel kurlar bekleniyor...</p>
+
+</div>
+
+<script>
+let kurlar = null;
+
+async function guncelle() {
+  try {
+    const cevap = await fetch(
+      "https://open.er-api.com/v6/latest/USD"
+    );
+    const veri = await cevap.json();
+
+    if (veri.result !== "success") {
+      throw new Error("Kur alınamadı");
+    }
+
+    kurlar = veri.rates;
+    document.getElementById("durum").innerText =
+      "Son güncelleme: " + veri.time_last_update_utc;
+
+    hesapla();
+  } catch (hata) {
+    document.getElementById("durum").innerText =
+      "İnternet bağlantısını kontrol et!";
+    document.getElementById("sonuc").innerText =
+      "Kur alınamadı";
+  }
+}
+
+function hesapla() {
+  if (!kurlar) return;
+
+  let miktar = Number(document.getElementById("miktar").value);
+  let kaynak = document.getElementById("kaynak").value;
+  let hedef = document.getElementById("hedef").value;
+
+  if (!Number.isFinite(miktar) || miktar < 0) {
+    document.getElementById("sonuc").innerText = "Geçersiz miktar";
+    return;
+  }
+
+  let dolar = miktar / kurlar[kaynak];
+  let sonuc = dolar * kurlar[hedef];
+
+  document.getElementById("sonuc").innerText =
+    sonuc.toLocaleString("tr-TR", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }) + " " + hedef;
+
+  let birim = kurlar[hedef] / kurlar[kaynak];
+
+  document.getElementById("kur").innerText =
+    "1 " + kaynak + " = " +
+    birim.toFixed(4) + " " + hedef;
+}
+
+function degistir() {
+  let kaynak = document.getElementById("kaynak");
+  let hedef = document.getElementById("hedef");
+
+  let eski = kaynak.value;
+  kaynak.value = hedef.value;
+  hedef.value = eski;
+
+  hesapla();
+}
+
+document.getElementById("miktar")
+.addEventListener("input", hesapla);
+
+document.getElementById("kaynak")
+.addEventListener("change", hesapla);
+
+document.getElementById("hedef")
+.addEventListener("change", hesapla);
+
+guncelle();
+setInterval(guncelle, 300000);
+</script>
+</body>
+</html>
+<p style="text-align:center; color:#b9c8e6; font-size:12px;">
+  Yapımcı: Ahmet Yiğit Kılınç
+</p>
